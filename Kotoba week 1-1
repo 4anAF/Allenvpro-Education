@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Kosakata Jepang N5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the flashcard flip animation */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .flashcard-container {
+            perspective: 1000px;
+        }
+        .flashcard {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flashcard.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden; /* Safari */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .card-front {
+            background-color: white;
+        }
+        .card-back {
+            background-color: #f9fafb;
+            transform: rotateY(180deg);
+        }
+        .japanese-text {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-md mx-auto">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">Flashcard Kosakata N5</h1>
+        <p class="text-center text-gray-500 mb-6">Klik kartu untuk melihat arti.</p>
+
+        <!-- Flashcard Component -->
+        <div class="flashcard-container h-64 md:h-72 mb-6">
+            <div id="flashcard" class="flashcard">
+                <!-- Card Front (Japanese) -->
+                <div class="card-face card-front p-6">
+                    <div id="card-type" class="absolute top-4 left-4 bg-indigo-100 text-indigo-800 text-xs font-medium px-2.5 py-0.5 rounded-full"></div>
+                    <p id="card-kana" class="text-3xl md:text-4xl text-gray-600 mb-2 japanese-text"></p>
+                    <h2 id="card-kanji" class="text-5xl md:text-6xl font-bold text-gray-900 japanese-text"></h2>
+                </div>
+                <!-- Card Back (Indonesian) -->
+                <div class="card-face card-back p-6 text-center">
+                    <h3 id="card-definition" class="text-3xl md:text-4xl font-bold text-gray-900 capitalize"></h3>
+                    <p id="card-romaji" class="text-xl md:text-2xl text-gray-500 mt-2"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Controls -->
+        <div class="flex items-center justify-between mb-4">
+            <button id="prev-btn" class="px-6 py-3 bg-white rounded-lg shadow-md hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+            </button>
+            <div id="progress" class="text-gray-600 font-medium">1 / 29</div>
+            <button id="next-btn" class="px-6 py-3 bg-white rounded-lg shadow-md hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </button>
+        </div>
+        
+        <!-- Flip Button for Mobile/Accessibility -->
+        <button id="flip-btn-mobile" class="w-full py-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+            Balik Kartu
+        </button>
+
+    </div>
+
+    <script>
+        // Data kosakata diekstrak dari gambar
+        const vocabulary = [
+            { no: 1, kana: 'せまい', kanji: '狭い', tipe: 'adj-i', romaji: 'semai', definisi: 'sempit' },
+            { no: 2, kana: 'ひろい', kanji: '広い', tipe: 'adj-i', romaji: 'hiroi', definisi: 'luas' },
+            { no: 3, kana: 'おいしい', kanji: 'おいしい', tipe: 'adj-i', romaji: 'oishii', definisi: 'enak/lezat' },
+            { no: 4, kana: 'あまい', kanji: '甘い', tipe: 'adj-i', romaji: 'amai', definisi: 'manis' },
+            { no: 5, kana: 'りっぱ', kanji: '立派', tipe: 'adj-na', romaji: 'rippa', definisi: 'megah/mewah' },
+            { no: 6, kana: 'きれい', kanji: 'きれい', tipe: 'adj-na', romaji: 'kirei', definisi: 'cantik/indah' },
+            { no: 7, kana: 'にがて', kanji: '苦手', tipe: 'adj-na', romaji: 'nigate', definisi: 'payah/kurang suka' },
+            { no: 8, kana: 'わたし', kanji: '私', tipe: 'n', romaji: 'watashi', definisi: 'saya' },
+            { no: 9, kana: 'がくせい', kanji: '学生', tipe: 'n', romaji: 'gakusei', definisi: 'siswa' },
+            { no: 10, kana: 'いしゃ', kanji: '医者', tipe: 'n', romaji: 'isha', definisi: 'dokter' },
+            { no: 11, kana: 'みず', kanji: '水', tipe: 'n', romaji: 'mizu', definisi: 'air' },
+            { no: 12, kana: 'くだもの', kanji: '果物', tipe: 'n', romaji: 'kudamono', definisi: 'buah-buahan' },
+            { no: 13, kana: 'たべもの', kanji: '食べ物', tipe: 'n', romaji: 'tabemono', definisi: 'makanan' },
+            { no: 14, kana: 'のみもの', kanji: '飲み物', tipe: 'n', romaji: 'nomimono', definisi: 'minuman' },
+            { no: 15, kana: 'びょういん', kanji: '病院', tipe: 'n', romaji: 'byouin', definisi: 'rumah sakit' },
+            { no: 16, kana: 'がっこう', kanji: '学校', tipe: 'n', romaji: 'gakkou', definisi: 'sekolah' },
+            { no: 17, kana: 'いえ', kanji: '家', tipe: 'n', romaji: 'ie', definisi: 'rumah' },
+            { no: 18, kana: 'かれ', kanji: '彼', tipe: 'n', romaji: 'kare', definisi: 'dia (laki-laki)' },
+            { no: 19, kana: 'かのじょ', kanji: '彼女', tipe: 'n', romaji: 'kanojo', definisi: 'dia (perempuan)' },
+            { no: 20, kana: 'あなた', kanji: 'あなた', tipe: 'n', romaji: 'anata', definisi: 'kamu' },
+            { no: 21, kana: 'へや', kanji: '部屋', tipe: 'n', romaji: 'heya', definisi: 'kamar/ruangan' },
+            { no: 22, kana: 'くに', kanji: '国', tipe: 'n', romaji: 'kuni', definisi: 'negara' },
+            { no: 23, kana: 'なまえ', kanji: '名前', tipe: 'n', romaji: 'namae', definisi: 'nama' },
+            { no: 24, kana: '〜さん', kanji: '〜さん', tipe: 'n', romaji: '~san', definisi: '~orang (panggilan)' },
+            { no: 25, kana: 'なに', kanji: '何', tipe: 'n', romaji: 'nani', definisi: 'apa' },
+            { no: 26, kana: 'だれ', kanji: '誰', tipe: 'n', romaji: 'dare', definisi: 'siapa' },
+            { no: 27, kana: 'どこ', kanji: 'どこ', tipe: 'n', romaji: 'doko', definisi: 'dimana' },
+            { no: 28, kana: 'どんな', kanji: 'どんな', tipe: 'n', romaji: 'donna', definisi: 'yang seperti' },
+            { no: 29, kana: ' ', kanji: ' ', tipe: ' ', romaji: ' ', definisi: ' ' } // Data ke-29 kosong di gambar, jadi dikosongkan
+        ];
+        
+        // Menghapus data terakhir jika kosong
+        if (vocabulary[vocabulary.length - 1].definisi.trim() === '') {
+            vocabulary.pop();
+        }
+
+        // Elemen DOM
+        const flashcard = document.getElementById('flashcard');
+        const cardKana = document.getElementById('card-kana');
+        const cardKanji = document.getElementById('card-kanji');
+        const cardType = document.getElementById('card-type');
+        const cardDefinition = document.getElementById('card-definition');
+        const cardRomaji = document.getElementById('card-romaji');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const flipBtnMobile = document.getElementById('flip-btn-mobile');
+        const progress = document.getElementById('progress');
+
+        let currentCardIndex = 0;
+        let isFlipped = false;
+
+        // Fungsi untuk menampilkan kartu
+        function displayCard() {
+            const card = vocabulary[currentCardIndex];
+            
+            // Reset flip state
+            if (isFlipped) {
+                flashcard.classList.remove('is-flipped');
+                isFlipped = false;
+            }
+
+            // Update konten kartu
+            cardKana.textContent = card.kana;
+            cardKanji.textContent = card.kanji;
+            cardType.textContent = card.tipe;
+            cardDefinition.textContent = card.definisi;
+            cardRomaji.textContent = card.romaji;
+            
+            // Update progress
+            progress.textContent = `${currentCardIndex + 1} / ${vocabulary.length}`;
+
+            // Atur status tombol navigasi
+            prevBtn.disabled = currentCardIndex === 0;
+            nextBtn.disabled = currentCardIndex === vocabulary.length - 1;
+        }
+
+        // Fungsi untuk membalik kartu
+        function flipCard() {
+            isFlipped = !isFlipped;
+            flashcard.classList.toggle('is-flipped');
+        }
+
+        // Event Listeners
+        flashcard.addEventListener('click', flipCard);
+        flipBtnMobile.addEventListener('click', flipCard);
+
+        nextBtn.addEventListener('click', () => {
+            if (currentCardIndex < vocabulary.length - 1) {
+                currentCardIndex++;
+                displayCard();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentCardIndex > 0) {
+                currentCardIndex--;
+                displayCard();
+            }
+        });
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                nextBtn.click();
+            } else if (e.key === 'ArrowLeft') {
+                prevBtn.click();
+            } else if (e.key === ' ') {
+                e.preventDefault(); // Mencegah scroll halaman
+                flipCard();
+            }
+        });
+
+        // Tampilkan kartu pertama saat halaman dimuat
+        displayCard();
+
+    </script>
+</body>
+</html>
